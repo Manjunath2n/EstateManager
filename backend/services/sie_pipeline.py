@@ -90,7 +90,11 @@ class SIEPipeline:
             except Exception as e:  # noqa
                 mode, err = "mock-fallback", str(e)[:200]
         # regex backfill: GLiNER is weak on UTR / amounts, so we keep deterministic parsers as a second pass
-        entities = {**_regex_entities(text), **{k: v for k, v in entities.items() if v}}
+        # Regex wins for typed fields (NER can return junk like amount="rupees"); NER only fills gaps.
+        rx = _regex_entities(text)
+        entities = {**{k: v for k, v in entities.items() if v}, **rx}
+        if "amount" in entities and not re.search(r"\d", str(entities["amount"])):
+            entities.pop("amount")
         self._log("extract_entities", NER_MODEL, "extract", t, entities, mode, error=err, labels=NER_LABELS)
         return entities
 
@@ -184,7 +188,7 @@ def _scores(res, n):
 
 def _regex_entities(text: str) -> dict:
     e = {}
-    if m := re.search(r"(?:₹|rs\.?|inr)\s?([\d,]+)", text, re.I):
+    if m := (re.search(r"(?:₹|rs\.?|inr|rupees)\s?([\d,]*\d)", text, re.I) or re.search(r"([\d,]*\d)\s?(?:rupees|rs\b|inr|/-)", text, re.I)):
         e["amount"] = m.group(1).replace(",", "")
     if m := re.search(r"\b(?:utr|ref(?:erence)?(?: no)?)[:#\s.-]*([A-Z0-9]{10,22})\b", text, re.I):
         e["utr_id"] = m.group(1)

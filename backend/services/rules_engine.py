@@ -1,5 +1,5 @@
 """Deterministic business rules. No LLM involved: these decisions must be auditable."""
-import datetime as dt
+import datetime as dt, re
 
 CONFIDENCE_THRESHOLD = 0.75
 ARREARS_LIMIT = 10_000
@@ -40,3 +40,15 @@ def settlement(security_deposit: int, arrears: int, move_out, today=None) -> dic
         out["notice_shortfall_amount"] = round(security_deposit / 3 * short / 30)
     out["estimated_refund"] = max(security_deposit - arrears - out["notice_shortfall_amount"], 0)
     return out
+
+
+def parse_amount(raw):
+    """Safely turn NER/regex output ('22,000', 'Rs 22000', '22k', 'rupees') into an int, or None."""
+    if raw is None:
+        return None
+    m = re.search(r"(\d[\d,]*(?:\.\d+)?)\s*(k|lakh|lac)?", str(raw).lower())
+    if not m:
+        return None
+    n = float(m.group(1).replace(",", ""))
+    n *= {"k": 1_000, "lakh": 100_000, "lac": 100_000}.get(m.group(2), 1)
+    return int(n)

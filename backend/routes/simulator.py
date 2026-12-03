@@ -77,7 +77,7 @@ def process_incoming(db: Session, phone: str, text: str, path: str | None, media
         t.flat_id = flat.id
         allowed |= {flat.monthly_rent, flat.arrears_amount or 0, flat.security_deposit, rules.ARREARS_LIMIT}
         if category == "RENT_PAYMENT":
-            amt = int(ent["amount"]) if ent.get("amount") else None
+            amt = rules.parse_amount(ent.get("amount"))
             ex.update(amount=amt, date=ent.get("date"), utr_number=ent.get("utr_id"), sender_name=ent.get("person"),
                       monthly_rent=flat.monthly_rent, **rules.rent_check(amt, flat.monthly_rent))
             ex["rule_decision"] = f"Rent proof for {flat.flat_number}: {ex['note']}. Ledger updates only after owner approval."
