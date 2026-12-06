@@ -1,7 +1,10 @@
 .env
-node_modules/
-.next/
-*.db
+keys.txt
+.venv/
 __pycache__/
-backend/uploads/*
-!backend/uploads/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.db.bak
+uploads/*
+!uploads/.gitkeep

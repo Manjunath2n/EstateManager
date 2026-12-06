@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estate Manager · WhatsApp-first property management</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23008069'/><text x='16' y='21' font-size='13' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>EM</text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ============ LEFT: profile switcher ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">EM</div>
+      <div class="brand-text">
+        <div class="brand-name">Estate Manager</div>
+        <div class="brand-sub">WhatsApp · powered by SIE</div>
+      </div>
+    </div>
+    <div class="sie-pill" id="siePill" title="Superlinked Inference Engine status"><span class="dot"></span><span id="siePillText">Checking SIE…</span></div>
+    <div class="profile-list" id="profileList"></div>
+    <div class="sidebar-foot">
+      <div>Click any profile to view WhatsApp as that person.</div>
+      <button class="btn ghost reset-btn" id="resetBtn" title="Delete all chats, tickets, added tenants and IoT history">Reset demo data</button>
+    </div>
+  </aside>
+
+  <!-- ============ CENTER: chat ============ -->
+  <main class="chat">
+    <header class="chat-head">
+      <div class="avatar em">EM</div>
+      <div class="chat-head-text">
+        <div class="chat-title">Estate Manager</div>
+        <div class="chat-sub" id="chatSub">Viewing as: —</div>
+      </div>
+      <button class="icon-btn" id="togglePanel" title="Show / hide owner dashboard">Dashboard</button>
+    </header>
+
+    <div class="presets hidden" id="presets"></div>
+
+    <section class="messages" id="messages"></section>
+
+    <div class="typing hidden" id="typing">
+      <span class="bubble-dots"><i></i><i></i><i></i></span>
+      <span id="typingText">Estate Manager is reading your message…</span>
+    </div>
+
+    <div class="file-chip hidden" id="fileChip">
+      <span id="fileChipName"></span>
+      <button class="chip-x" id="fileChipClear" title="Remove attachment">&times;</button>
+    </div>
+
+    <div class="recording hidden" id="recordingBar">
+      <span class="rec-dot"></span>
+      <span id="recTime">Recording 0:00</span>
+      <span class="muted">Speak in any language</span>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="recCancel">Cancel</button>
+      <button type="button" class="btn primary" id="recStop">Stop &amp; send</button>
+    </div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <label class="icon-btn attach" title="Attach photo, PDF or audio file">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.5 6.5v10.1a4.5 4.5 0 0 1-9 0V5.5a3 3 0 0 1 6 0v10a1.5 1.5 0 0 1-3 0V6.5H9v9a3 3 0 0 0 6 0v-10a4.5 4.5 0 0 0-9 0v11.1a6 6 0 0 0 12 0V6.5h-1.5z"/></svg>
+        <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,.pdf,.wav,.mp3,.ogg,.m4a" hidden>
+      </label>
+      <input type="text" id="textInput" placeholder="Type a message, attach a file, or record a voice note" maxlength="4000">
+      <button type="button" class="icon-btn mic" id="micBtn" title="Record a voice note">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+      </button>
+      <button type="submit" class="send" id="sendBtn" title="Send">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+      </button>
+    </form>
+  </main>
+
+  <!-- ============ RIGHT: owner dashboard ============ -->
+  <aside class="panel" id="panel">
+    <nav class="tabs">
+      <button class="tab active" data-tab="ledger">Rent Ledger</button>
+      <button class="tab" data-tab="add">+ Add Tenant</button>
+      <button class="tab" data-tab="trace">SIE Trace</button>
+      <button class="tab" data-tab="iot">Water / IoT</button>
+    </nav>
+
+    <section class="tab-body" id="tab-ledger">
+      <div class="stats" id="ledgerStats"></div>
+      <table class="ledger">
+        <thead><tr><th>Flat</th><th>Name</th><th class="num">Rent</th><th class="num">Arrears</th><th>Status</th></tr></thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+      <p class="hint">Updates the moment the owner taps <b>Verify &amp; Mark Paid</b> in WhatsApp.</p>
+    </section>
+
+    <section class="tab-body hidden" id="tab-add">
+      <form id="addTenantForm" class="form">
+        <label>Name <input name="name" required minlength="2" placeholder="Arjun Rao"></label>
+        <div class="row2">
+          <label>Flat # <input name="flat_number" required placeholder="A-101"></label>
+          <label>Phone <input name="phone" required placeholder="+919845000103"></label>
+        </div>
+        <div class="row2">
+          <label>Monthly Rent (₹) <input name="monthly_rent" type="number" min="0" required value="20000"></label>
+          <label>Security Deposit (₹) <input name="security_deposit" type="number" min="0" required value="60000"></label>
+        </div>
+        <label>Preferred Language
+          <select name="preferred_language">
+            <option>English</option><option>Hindi</option><option>Hinglish</option><option>Kannada</option><option>Kanglish</option>
+          </select>
+        </label>
+        <label>Aliases / Nicknames <input name="aliases" placeholder="Rao uncle, A block ground floor"></label>
+        <button type="submit" class="btn primary">Add tenant &amp; create WhatsApp profile</button>
+        <div class="form-msg" id="addTenantMsg"></div>
+      </form>
+    </section>
+
+    <section class="tab-body hidden" id="tab-trace">
+      <div class="trace-top">
+        <select id="traceSelect"></select>
+        <span class="muted" id="traceMode"></span>
+      </div>
+      <div id="traceBody"><p class="muted">Send a message from a tenant to see the SIE pipeline here.</p></div>
+    </section>
+
+    <section class="tab-body hidden" id="tab-iot">
+      <div class="iot-status">
+        <span class="iot-badge" id="powerBadge">Power: —</span>
+        <span class="iot-badge" id="motorBadge"><span class="motor-dot"></span>Motor: —</span>
+      </div>
+      <div class="tanks">
+        <div class="tank-col">
+          <div class="tank-name">Overhead Tank</div>
+          <div class="tank"><div class="tank-fill" id="overheadFill"></div><span class="tank-pct" id="overheadPct">—</span></div>
+          <div class="tank-btns">
+            <button class="btn ghost" data-iot="overhead_level" data-step="-25">Drain</button>
+            <button class="btn ghost" data-iot="overhead_level" data-step="25">Fill</button>
+          </div>
+        </div>
+        <div class="tank-col">
+          <div class="tank-name">Sump</div>
+          <div class="tank sump"><div class="tank-fill" id="sumpFill"></div><span class="tank-pct" id="sumpPct">—</span></div>
+          <div class="tank-btns">
+            <button class="btn ghost" data-iot="sump_level" data-step="-25">Drain</button>
+            <button class="btn ghost" data-iot="sump_level" data-step="25">Fill</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn primary wide" id="togglePower">Toggle Electricity</button>
+      <div class="card iot-rules">
+        <h4>Motor safety rules (checked in order)</h4>
+        <ol>
+          <li>Power off: motor is not started.</li>
+          <li>Sump at 25% or less: blocked (dry-run protection), owner alerted.</li>
+          <li>Overhead at 75% or more: not needed, tank already sufficient.</li>
+          <li>Otherwise: motor on, overhead fills to 100%, sump drops 25%, motor off, owner gets an FYI.</li>
+        </ol>
+        <p class="hint">Try from a tenant or the owner: “motor on madi”, “motor chalu karo”, “paani nahi hai”, “turn on motor”, or the motor demo buttons in Priya's and the owner's chats.</p>
+      </div>
+      <div class="card">
+        <h4>Recent events</h4>
+        <div id="iotEvents" class="iot-events"><p class="muted">No events yet.</p></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<div class="lightbox hidden" id="lightbox"><img id="lightboxImg" alt=""></div>
+<div class="toast hidden" id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
